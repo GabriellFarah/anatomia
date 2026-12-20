@@ -71,7 +71,12 @@ try {
         if (v !== quer) erro(`cena ${c.id}: ${exp} vale ${v}, mas a página conta com ${quer}`);
       }
       const [x, y, cw, ch] = c.recorte || [0, 0, w, h];
-      const { data } = await cdp('Page.captureScreenshot', { format: 'webp', quality: 90, clip: { x, y, width: cw, height: ch, scale: c.recorte ? w / cw / 2 : 1 } });
+      // O navegador invisível às vezes devolve a tela duplicada, sem erro. Só vale a foto que se repetir.
+      const foto = async () => (await cdp('Page.captureScreenshot', { format: 'webp', quality: 90, clip: { x, y, width: cw, height: ch, scale: c.recorte ? w / cw / 2 : 1 } })).data;
+      const fotos = [await foto()]; let data;
+      while (!data && fotos.length < 8) { const f = await foto(); if (fotos.includes(f)) data = f; else fotos.push(f); }
+      if (!data) throw new Error('a tela muda a cada foto; pare a animação em preparar');
+      if (fotos.length > 1) console.log(`aviso ${c.id}: ${fotos.length - 1} foto(s) diferente(s) descartada(s)`);
       if (falhas.length) throw new Error(falhas[0]);
 
       const alvo = new RegExp(`(<img data-cena="${c.id}" src=")[^"]*"`, 'g');
