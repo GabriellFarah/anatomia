@@ -1,7 +1,7 @@
 // Coleção de anatomias prontas, na pasta Anatomias do usuário. Nada é apagado por este script.
 // Uso: node colecao.mjs listar ["JavaScript"]
-//      node colecao.mjs guardar pagina.html projeto-x/ --assunto "JavaScript" --tipo site --exemplo "Loja com carrinho" [--atualizar]
-import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, cpSync, copyFileSync, statSync } from 'node:fs';
+//      node colecao.mjs guardar pagina.html projeto-x/ --assunto "JavaScript" --tipo site --exemplo "Loja com carrinho" [--rapida] [--atualizar]
+import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, cpSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve, basename } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -14,7 +14,7 @@ const chave = s => s.toLowerCase().replace(/\+/g, 'p').replace(/#/g, 'sharp').no
 
 let args;
 try {
-  args = parseArgs({ allowPositionals: true, options: { assunto: { type: 'string' }, tipo: { type: 'string' }, exemplo: { type: 'string' }, atualizar: { type: 'boolean' } } });
+  args = parseArgs({ allowPositionals: true, options: { assunto: { type: 'string' }, tipo: { type: 'string' }, exemplo: { type: 'string' }, atualizar: { type: 'boolean' }, rapida: { type: 'boolean' } } });
 } catch (e) { sair(e.message); }
 const { values: op, positionals: [acao, a, b] } = args;
 
@@ -34,14 +34,15 @@ if (acao === 'listar') {
   if (!a || !b || !op.assunto || !op.exemplo || !TIPOS.includes(op.tipo)) sair(`Faltam dados. Informe página, pasta do projeto, --assunto, --exemplo e --tipo (${TIPOS.join(', ')}).`);
   const pagina = resolve(a), projeto = resolve(b);
   if (!existsSync(pagina) || !existsSync(projeto) || !statSync(projeto).isDirectory()) sair('Página ou pasta do projeto não encontrada.');
-  const destino = join(raiz, `${chave(op.assunto)}-${chave(op.exemplo)}`), ficha = join(destino, 'ficha.json'), existe = existsSync(destino);
+  const destino = join(raiz, `${chave(op.assunto)}-${chave(op.exemplo)}${op.rapida ? '-rapida' : ''}`), ficha = join(destino, 'ficha.json'), existe = existsSync(destino);
   if (existe && !op.atualizar) sair(`Já existe: ${destino}\nUse --atualizar se for a mesma anatomia corrigida, ou dê outro nome ao exemplo.`);
   if (existe && !existsSync(ficha)) sair(`${destino} existe, mas não é uma anatomia. Nada foi alterado.`);
   const criada = existe ? JSON.parse(readFileSync(ficha, 'utf8')).criada : new Date().toISOString();
   mkdirSync(destino, { recursive: true });
-  copyFileSync(pagina, join(destino, basename(pagina)));
+  // O nome da pasta identifica a anatomia: o progresso de uma não se mistura com o de outra
+  writeFileSync(join(destino, basename(pagina)), readFileSync(pagina, 'utf8').replace(/(id="config">\s*)(\{[\s\S]*?\})(\s*<\/script>)/, (_, x, c, y) => x + JSON.stringify({ ...JSON.parse(c), id: basename(destino) }).replace(/</g, '\\u003c') + y));
   cpSync(projeto, join(destino, basename(projeto)), { recursive: true });
   // A ficha vem por último: se a cópia falhar no meio, a anatomia incompleta não aparece na lista
-  writeFileSync(ficha, JSON.stringify({ assunto: op.assunto, tipo: op.tipo, exemplo: op.exemplo, criada, pagina: basename(pagina) }, null, 2));
+  writeFileSync(ficha, JSON.stringify({ assunto: op.assunto, tipo: op.tipo, exemplo: op.exemplo, ...(op.rapida && { rapida: true }), criada, pagina: basename(pagina) }, null, 2));
   console.log(join(destino, basename(pagina)));
-} else sair('Uso: node colecao.mjs listar ["assunto"] | guardar pagina.html projeto/ --assunto … --tipo … --exemplo … [--atualizar]');
+} else sair('Uso: node colecao.mjs listar ["assunto"] | guardar pagina.html projeto/ --assunto … --tipo … --exemplo … [--rapida] [--atualizar]');

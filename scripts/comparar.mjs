@@ -14,7 +14,7 @@ const partes = {
   'dados do passo a passo': passos,
   'arquivos de exemplo': h => todos(h, /<script type="text\/plain"[\s\S]*?<\/script>/g),
   'configuração': h => todos(h, /<script type="application\/json" id="config">[\s\S]*?<\/script>/g),
-  'estrutura e atributos': h => todos(corpo(h).replace(/<pre[\s\S]*?<\/pre>/g, ''), /<(?:section|article|details|li|b|i|iframe|figure|table|ol|ul|dl)\b[^>]*>/g),
+  'estrutura e atributos': h => todos(corpo(h).replace(/<pre[\s\S]*?<\/pre>/g, ''), /<(?:section|article|aside|details|li|b|i|iframe|figure|table|ol|ul|dl)\b[^>]*>|<div class="checa"[^>]*>|<\w+\b[^>]* data-nivel=[^>]*>/g),
 };
 let erros = 0;
 for (const [nome, pega] of Object.entries(partes)) {

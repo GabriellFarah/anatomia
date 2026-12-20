@@ -1,5 +1,5 @@
 // Uso: node servir.mjs pagina.html [--nao-abrir]
-// Serve uma única página em localhost, abre o navegador padrão e gera o PDF no tema pedido.
+// Serve uma única página em localhost, abre o navegador padrão e gera o PDF no tema e no nível pedidos.
 // O PDF usa o Edge, Chrome ou Chromium já instalado, em modo invisível. Nada sai da máquina.
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
@@ -13,12 +13,12 @@ if (!arquivo || !existsSync(arquivo)) { console.error('Uso: node servir.mjs pagi
 const nome = basename(arquivo).replace(/\.html?$/i, '').replace(/[^\w-]/g, '-');
 const espera = ms => new Promise(ok => setTimeout(ok, ms));
 
-async function gerarPdf(tema) {
+async function gerarPdf(tema, nivel) {
   const bin = navegador();
   if (!bin) throw new Error('Edge, Chrome ou Chromium não encontrado');
   const dir = mkdtempSync(join(tmpdir(), 'anatomia-pdf-')), saida = join(dir, 'pagina.pdf');
   const p = spawn(bin, ['--headless=new', '--disable-gpu', '--no-first-run', '--disable-extensions', `--user-data-dir=${join(dir, 'perfil')}`,
-    '--no-pdf-header-footer', '--virtual-time-budget=3000', `--print-to-pdf=${saida}`, `http://127.0.0.1:${porta}/?tema=${tema}&pdf=1`], { stdio: 'ignore' });
+    '--no-pdf-header-footer', '--virtual-time-budget=3000', `--print-to-pdf=${saida}`, `http://127.0.0.1:${porta}/?tema=${tema}&nivel=${nivel}&pdf=1`], { stdio: 'ignore' });
   let falha; p.on('error', e => { falha = e; });
   try {
     // O navegador pode encerrar o processo inicial antes de gravar, então esperamos o arquivo estabilizar.
@@ -50,7 +50,8 @@ const servidor = createServer(async (req, res) => {
   } else if (url.pathname === '/vivo') res.writeHead(204).end();
   else if (url.pathname === '/pdf') {
     const tema = url.searchParams.get('tema') === 'escuro' ? 'escuro' : 'claro';
-    const tarefa = fila.then(() => gerarPdf(tema)); fila = tarefa.catch(() => {});
+    const nivel = ['programo', 'outra'].find(n => n === url.searchParams.get('nivel')) || 'iniciante';
+    const tarefa = fila.then(() => gerarPdf(tema, nivel)); fila = tarefa.catch(() => {});
     try {
       const pdf = await tarefa;
       res.writeHead(200, { 'content-type': 'application/pdf', 'content-disposition': `attachment; filename="${nome}-${tema}.pdf"`, 'cache-control': 'no-store' }).end(pdf);

@@ -5,12 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Anatomia</title>
 <script>
+// Guarda escolhas só neste navegador. No servidor local usa cookie, porque o localStorage se perde quando a porta muda.
+window.guardado = (() => {
+  const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), cod = encodeURIComponent;
+  return {
+    ler(nome) {
+      const c = local && document.cookie.split('; ').find(x => x.startsWith(cod(nome) + '='));
+      if (c) return decodeURIComponent(c.slice(c.indexOf('=') + 1));
+      try { return localStorage.getItem(nome); } catch { return null; }
+    },
+    gravar(nome, valor) {
+      if (local) { document.cookie = cod(nome) + '=' + cod(valor) + ';path=/;max-age=34560000;samesite=strict'; return; }
+      try { localStorage.setItem(nome, valor); } catch {}
+    },
+  };
+})();
 // Tema: endereço, depois escolha salva neste navegador, depois preferência do sistema
 (() => {
   const q = new URLSearchParams(location.search); let t = q.get('tema');
-  try { t ||= localStorage.getItem('anatomia-tema'); } catch {}
+  t ||= guardado.ler('anatomia-tema');
   if (t !== 'claro' && t !== 'escuro') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro';
   document.documentElement.dataset.tema = t;
+  // Nível de leitura: iniciante, programo ou outra (vem de outra linguagem)
+  const n = q.get('nivel') || guardado.ler('anatomia-nivel');
+  document.documentElement.dataset.nivel = ['iniciante', 'programo', 'outra'].includes(n) ? n : 'iniciante';
 })();
 </script>
 <style>
@@ -26,6 +44,7 @@ body{margin:0;background:var(--fundo);color:var(--tinta);font:1.05rem/1.6 var(--
 .quadro{display:grid;grid-template-columns:12rem minmax(0,1fr);gap:3rem;max-width:84rem;margin:auto;padding:3rem 2rem 6rem}
 #indice{position:sticky;top:5.5rem;align-self:start;font-size:.92rem}
 #indice a{display:block;padding:.35rem 0 .35rem .8rem;border-left:2px solid var(--linha);color:var(--suave);text-decoration:none}
+#indice a:not([hidden]){display:flex;justify-content:space-between;gap:.6rem}#indice .conta{font-variant-numeric:tabular-nums;white-space:nowrap}#indice .conta.tudo{color:var(--dados);font-weight:700}
 #indice a:hover,#indice a.ativo{color:var(--tinta);border-color:var(--tinta)}
 main{min-width:0}
 .barra{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:.5rem 1rem;flex-wrap:wrap;padding:.6rem 2rem;background:var(--fundo);border-bottom:1px solid var(--linha)}
@@ -63,10 +82,42 @@ main{min-width:0}
 .consulta dt{color:var(--s);font:700 .88rem/1.6 var(--mono);font-variant-ligatures:none;overflow-wrap:anywhere}
 .consulta dd{font-weight:400;font-size:.95rem}
 .atalho,.entenda button{display:inline-block;margin:.6rem .6rem 0 0;padding:0;border:0;background:none;color:var(--tempo);font:600 .95rem var(--texto);text-decoration:underline;text-underline-offset:.2em;cursor:pointer}
-.entenda{font-size:.95rem;color:var(--suave)}.entenda button{margin:0 0 0 1rem;font-family:var(--mono);font-size:.88rem}
+.entenda{font-size:.95rem;color:var(--suave)}.entenda button{margin:0 0 0 1rem;font-variant-ligatures:none;font-family:var(--mono);font-size:.88rem}
 .explica{width:min(34rem,calc(100vw - 2rem));max-height:85vh;overflow:auto;padding:1.2rem;border:1px solid var(--linha);border-radius:8px;background:var(--folha);color:var(--tinta)}
 .explica::backdrop{background:#0008}.explica .comando{border:0;padding:0 0 1rem}.explica pre{background:var(--fundo)}
 @media screen{.pagina:not(.atual),#indice a[hidden]{display:none}}
+.checa{margin-top:1.6rem;padding:1.2rem;border:1px solid var(--linha);border-left:4px solid var(--tempo);border-radius:6px}
+.checa.feita{border-left-color:var(--dados)}
+.checa h4{margin:0;font:600 1.1rem/1.45 var(--texto);max-width:60ch}.checa .rotulo{margin:0 0 .3rem;font-size:.9rem;color:var(--suave)}
+.escolhas{list-style:none;margin:1rem 0 0;padding:0;display:grid;gap:.6rem}
+.escolhas button{display:block;width:100%;padding:.65rem .9rem;text-align:left;font-weight:400;font-size:1rem;background:var(--folha);color:var(--tinta);border:1px solid var(--linha)}
+.escolhas button:not([aria-disabled]):hover{border-color:var(--tinta)}.escolhas button[aria-disabled]{cursor:default}
+.escolhas li[data-r=ok] button{border:2px solid var(--dados)}.escolhas li[data-r=falta] button{border:2px solid var(--fluxo)}
+.escolhas li[data-r] button::after{float:right;margin-left:1rem;font-weight:700}.escolhas li[data-r=ok] button::after{content:"✓";color:var(--dados)}.escolhas li[data-r=falta] button::after{content:"✗";color:var(--fluxo)}
+.escolhas p{margin:.4rem .9rem .2rem;font-size:.97rem}.checa .resultado{margin:.8rem 0 0}
+.feito{display:none;margin-left:.7rem;font:600 .9rem var(--texto);color:var(--dados);white-space:nowrap}[data-feito] .feito{display:inline-block}
+.andamento{margin-top:1.4rem;max-width:30rem}.andamento p{margin:0;font-weight:600}.andamento progress{display:block;width:100%;height:.5rem;margin:.5rem 0;accent-color:var(--dados)}
+.andamento button{margin:0;padding:0;border:0;background:none;color:var(--suave);font-weight:400;text-decoration:underline;text-underline-offset:.2em}.andamento .atalho{margin:0 1.2rem 0 0}
+.andamento [hidden]{display:none}
+.rapida{margin:0 0 1.2rem;font-size:.95rem;color:var(--suave)}.rapida b{color:var(--tempo)}
+main p>a:not([class]){color:var(--tempo)}
+.contagem{font-weight:600}
+html[data-nivel=iniciante] [data-nivel]:not([data-nivel~=iniciante]),html[data-nivel=programo] [data-nivel]:not([data-nivel~=programo]),html[data-nivel=outra] [data-nivel]:not([data-nivel~=outra]){display:none!important}
+html:not([data-nivel=iniciante]) :is(.comandos .comando[data-basico],.novos.basicos,.comandos.basicos){display:none}
+@media screen{html:not([data-nivel=iniciante]) .comandos{display:none}}
+.resumo{margin:.6rem 0 0;border-top:1px solid var(--linha)}.resumo div{display:grid;grid-template-columns:minmax(0,12rem) minmax(0,1fr);gap:.2rem 1rem;padding:.5rem 0;border-bottom:1px solid var(--linha)}
+.resumo dd{font-weight:400;font-size:.97rem}.resumo button{padding:0;border:0;background:none;color:var(--s);font:700 .92rem/1.6 var(--mono);font-variant-ligatures:none;text-align:left;text-decoration:underline;text-underline-offset:.2em}
+.nivel{margin-top:1.4rem;max-width:34rem}.nivel p{margin:0}.nivel>p:first-child{font-weight:600}
+.nivel div{display:flex;flex-wrap:wrap;gap:.5rem;margin:.5rem 0}
+.nivel button{padding:.4rem .8rem;background:none;color:var(--tinta);border-color:var(--linha)}.nivel button:hover{border-color:var(--tinta)}
+.nivel button[aria-pressed=true]{background:var(--foco);border-color:var(--tinta);box-shadow:inset 0 0 0 1px var(--tinta)}
+.nivel .efeito{font-size:.95rem;color:var(--suave)}.nivel .efeito a{color:var(--tempo);font-weight:600}
+.depois{list-style:none;margin:1.5rem 0 0;padding:0}.depois li{padding:1.3rem 0;border-top:1px solid var(--linha)}.depois h3{margin:0}.depois p{margin:.4rem 0 0;max-width:62ch}
+.pedir{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;margin-top:.9rem}.pedir code{padding:.5rem .8rem;border:1px solid var(--linha);border-radius:6px;background:var(--folha);overflow-wrap:anywhere}
+.alem{margin-top:1.4rem;padding:1rem 1.2rem;border:1px solid var(--linha);border-radius:6px;background:var(--folha)}
+.alem .rotulo{margin:0 0 .2rem;font-size:.9rem;font-weight:600;color:var(--tempo)}.alem pre{margin-top:.8rem;background:var(--fundo)}.alem pre.saida{margin-top:0}.alem .ln::before{content:none}.alem .ln{padding-left:1rem}
+#traducao .rolagem{margin-top:2rem}#traducao h3{margin-top:2.2rem}#traducao td code{white-space:pre-wrap}
+@media screen{.escolhas li:not(.aberta)>:not(button){display:none}}
 .aviso{font-size:.9rem;color:var(--fluxo)}.aviso:empty{display:none}
 .todos{display:none}
 h1,h2,h3{font-family:var(--titulo);line-height:1.15;text-wrap:balance;margin:0}
@@ -144,7 +195,7 @@ b[data-p].ativo{background:var(--s);color:var(--folha)}b[data-p].ativo *{color:i
 .missao details{margin-top:.6rem}.missao details pre{margin-top:.6rem}.missao details .ln::before{content:none}.missao details .ln{padding-left:1rem}
 .vista{position:sticky;top:calc(var(--barra,4rem) + 1rem)}.missao .projeto.site iframe{zoom:.72;height:44rem}
 .legenda-vista{font-size:.92rem;color:var(--suave)}
-.opcoes li{padding:1rem;border:1px solid var(--linha);border-radius:6px;margin-bottom:1rem}.opcoes button{margin-top:.8rem}.opcoes button+.saida{margin-top:1rem;border:1px solid var(--linha);border-radius:6px}
+.opcoes li{padding:1rem;border:1px solid var(--linha);border-radius:6px;margin-bottom:1rem}.opcoes button{margin-top:.8rem}.opcoes .cena{max-width:26rem}.opcoes button+.saida{margin-top:1rem;border:1px solid var(--linha);border-radius:6px}
 .opcoes li[data-r=ok]{border:2px solid var(--dados)}.opcoes li[data-r=falta]{border:2px solid var(--fluxo)}
 @media screen{.missao[data-projeto] .editavel>pre{display:none}.opcoes li:not(.aberta)>:is(.saida,:not(pre):not(button)){display:none}}
 .apresenta{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:2rem 3rem;align-items:center}
@@ -222,11 +273,13 @@ b[data-p].ativo{background:none;color:inherit}.notas li.ativo{background:none}
 .pino{font-size:.62rem}.dissecado pre{break-inside:auto}pre:has(+.quadros){break-after:avoid}.pino.ativo{box-shadow:0 0 0 2px var(--folha)}.pergunta .cena{max-width:66mm}
 .rolagem{overflow:visible}table{min-width:0}
 .pagina+.pagina{break-before:page}.atalho,.entenda,.explica,.mexer{display:none}.jogavel{display:block}
+.pedir button{display:none}.depois li{break-inside:avoid}
+.andamento,.nivel,.conhece,.resumo,.contagem,.feito,[data-feito] .feito,.checa .resultado{display:none!important}.alem{break-inside:avoid}.alem .ln{padding-left:1rem;text-indent:0}.checa{break-inside:avoid;border-left-color:var(--linha)}.escolhas li button{border:1px solid var(--linha)!important}.escolhas li[data-certa] button{border:2px solid var(--dados)!important}.escolhas li button::after{content:none!important}.escolhas li:not([data-certa])>:not(button){display:none}
 .linhas li,.comando,.sobre{break-inside:avoid}.sobre,.novos{break-after:avoid}.bloco{padding:1.6rem 0}
 .linhas .ln{padding-left:2.6rem;text-indent:-2.6rem}.linhas .ln::before{width:1.6rem}
 .comandos{grid-template-columns:1fr 1fr}.sobre{grid-template-columns:minmax(0,1fr) 46mm}.comando .ln{padding-left:1rem;text-indent:0}
 .cmd{border:0}
-.missao{display:block}.missao details .ln{padding-left:1rem;text-indent:0}.editor,.missao .controle,.vista,.resultado,.opcoes button,.botoes{display:none!important}.missao h3{break-after:avoid}.testes li,.opcoes li{break-inside:avoid}.opcoes li[data-certa]{border:2px solid var(--dados)}
+.opcoes .cena{max-width:17rem}.missao{display:block}.missao details .ln{padding-left:1rem;text-indent:0}.editor,.missao .controle,.vista,.resultado,.opcoes button,.botoes{display:none!important}.missao h3{break-after:avoid}.testes li,.opcoes li{break-inside:avoid}.opcoes li[data-certa]{border:2px solid var(--dados)}
 }
 @media screen{.folhas,.folhas>tbody,.folhas>tbody>tr,.folhas>tbody>tr>td{display:block;min-width:0;padding:0;border:0}.folhas>thead,.folhas>tfoot{display:none}}
 @media screen and (max-width:68rem) and (min-height:38rem){.jogavel>.projeto{display:contents}.jogavel iframe{position:sticky;top:var(--barra,4rem);z-index:2;max-height:45vh;width:auto;max-width:100%}.jogavel .site iframe{width:100%;height:45vh}}
@@ -250,7 +303,8 @@ b[data-p].ativo{background:none;color:inherit}.notas li.ativo{background:none}
 <script>
 (() => {
 const $ = (s, r = document) => [...r.querySelectorAll(s)];
-const cfg = JSON.parse(document.getElementById('config').textContent), L = { line: 'Linha', theme: 'Tema', light: 'Claro', dark: 'Escuro', pdf: 'Baixar PDF', making: 'Gerando PDF…', pdfFail: 'Não deu para gerar o PDF. Use a impressão do navegador.', news: 'Comandos novos neste bloco', understand: 'Entenda:', inGame: 'Ver no jogo', close: 'Fechar', reset: 'Voltar ao original', was: 'era', run: 'Rodar e conferir', restart: 'Recomeçar', editor: 'Código da missão', yours: 'O projeto com o seu código', done: 'Missão cumprida!', notYet: 'Ainda não. Conferências certas:', got: 'Deu', syntax: 'Há um erro de escrita no código. O navegador avisou:', crash: 'O código parou no meio. O navegador avisou:', noName: 'Não existe nada chamado "{}" no código. Confira se o nome está escrito certo.', unclosed: 'Falta fechar alguma coisa: uma chave, um parêntese ou um colchete.', loop: 'O código entrou num laço que não termina. Confira a condição do laço.', choose: 'Escolher esta', wrong: 'Ainda não é essa. Leia o que ela faz e tente outra.', ...cfg.labels };
+const temNiveis = $('main [data-nivel], main [data-basico]').length > 0; // visto antes de o modelo criar os próprios elementos
+const cfg = JSON.parse(document.getElementById('config').textContent), L = { line: 'Linha', theme: 'Tema', light: 'Claro', dark: 'Escuro', pdf: 'Baixar PDF', making: 'Gerando PDF…', pdfFail: 'Não deu para gerar o PDF. Use a impressão do navegador.', news: 'Comandos novos neste bloco', understand: 'Entenda:', inGame: 'Ver no jogo', close: 'Fechar', reset: 'Voltar ao original', was: 'era', run: 'Rodar e conferir', restart: 'Recomeçar', editor: 'Código da missão', yours: 'O projeto com o seu código', done: 'Missão cumprida!', notYet: 'Ainda não. Conferências certas:', got: 'Deu', syntax: 'Há um erro de escrita no código. O navegador avisou:', crash: 'O código parou no meio. O navegador avisou:', noName: 'Não existe nada chamado "{}" no código. Confira se o nome está escrito certo.', unclosed: 'Falta fechar alguma coisa: uma chave, um parêntese ou um colchete.', loop: 'O código entrou num laço que não termina. Confira a condição do laço.', choose: 'Escolher esta', wrong: 'Ainda não é essa. Leia o que ela faz e tente outra.', check: 'Confira se entendeu', right: 'Isso mesmo.', tryAgain: 'Ainda não. Leia o motivo e tente outra.', questions: 'perguntas', missions: 'missões', studied: 'Estudado', cleared: 'Cumprida', progress: 'Seu progresso:', resume: 'Continuar de onde parei', clear: 'Apagar progresso', level: 'Quanto você já sabe?', beginner: 'Nunca programei', coder: 'Já programo', other: 'Venho de outra linguagem', beginnerDoes: 'Explica tudo desde o começo.', coderDoes: 'Resume o que é comum a outras linguagens e acrescenta detalhes para quem programa.', otherDoes: 'O mesmo de quem já programa, mais uma comparação.', compare: 'Ver a comparação', known: 'Você já deve conhecer:', copy: 'Copiar', copied: 'Copiado', copyFail: 'Selecionado: use Ctrl+C', quick: 'Versão rápida.', full: 'Para a completa, peça ao Claude:', beyond: 'Para quem já programa', clearAsk: 'Apagar as respostas e as missões cumpridas desta anatomia?', ...cfg.labels };
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 
@@ -379,6 +433,35 @@ for (const box of $('.mexer')) {
   quadro.addEventListener('load', enviar); box.append(voltar);
 }
 
+// Progresso: guarda quais perguntas e missões a pessoa acertou nesta anatomia
+const chave = 'anatomia-progresso-' + (cfg.id || document.title), itens = $('.checa[id], .missao[id]');
+const lerFeitos = () => new Set((guardado.ler(chave) || '').split('.').filter(id => itens.some(i => i.id === id)));
+let feitos = lerFeitos();
+// Relê antes de gravar, para não perder o que foi feito em outra aba
+const registrar = box => { feitos = lerFeitos().add(box.id); guardado.gravar(chave, [...feitos].join('.')); atualizar(); };
+const conta = tipo => { const t = itens.filter(i => i.matches(tipo)); return [t.filter(i => feitos.has(i.id)).length, t.length]; };
+const dizConta = ([a, b], nome) => `${a} ${L.of} ${b} ${nome}`;
+
+// Perguntas dos blocos
+for (const box of $('.checa')) {
+  const fala = el('p', 'resultado'), opcoes = $('.escolhas>li', box); fala.setAttribute('role', 'status');
+  const responder = (li, salva) => {
+    if (box.classList.contains('feita')) return;
+    const ok = 'certa' in li.dataset;
+    li.classList.add('aberta'); li.dataset.r = ok ? 'ok' : 'falta';
+    fala.className = 'resultado ' + li.dataset.r; fala.textContent = ok ? L.right : L.tryAgain;
+    if (!ok) return;
+    box.classList.add('feita'); $('.escolhas button', box).forEach(b => b.setAttribute('aria-disabled', 'true'));
+    if (!salva) { registrar(box); fala.textContent += ' ' + L.progress + ' ' + dizConta(conta('.checa'), L.questions) + '.'; }
+  };
+  for (const li of opcoes) {
+    const b = el('button'); while (li.firstChild && !/^(P|PRE|FIGURE)$/.test(li.firstChild.nodeName)) b.append(li.firstChild);
+    li.prepend(b); b.onclick = () => responder(li);
+  }
+  box.prepend(el('p', 'rotulo', L.check)); box.append(fala);
+  if (feitos.has(box.id)) responder(opcoes.find(li => 'certa' in li.dataset), true);
+}
+
 // Missões: a pessoa edita um trecho, e o projeto roda com ele numa cópia isolada
 const executor = function executor() {
   // Roda dentro do projeto isolado: troca o trecho editado, executa as conferências e devolve o resultado
@@ -471,7 +554,7 @@ for (const box of $('.missao[data-projeto]')) {
     r.testes.forEach((x, i) => { testes[i].dataset.r = x.ok ? 'ok' : 'falta'; if (!x.ok && x.valor != null) testes[i].append(el('span', 'deu', ' ' + L.got + ' ' + x.valor)); });
     const certos = r.testes.filter(x => x.ok).length;
     if (r.erro) dizer('erro', explicarErro(r.erro));
-    else if (certos === testes.length) dizer('ok', L.done);
+    else if (certos === testes.length) { dizer('ok', L.done); registrar(box); }
     else dizer('falta', `${L.notYet} ${certos} ${L.of} ${testes.length}`);
   });
 }
@@ -480,7 +563,9 @@ for (const box of $('.missao.escolha')) {
   const fala = el('p', 'resultado'); fala.setAttribute('role', 'status');
   for (const li of $('.opcoes>li', box)) {
     const b = el('button', 'segundo', L.choose); li.querySelector('pre').after(b);
-    b.onclick = () => { const ok = 'certa' in li.dataset; li.classList.add('aberta'); li.dataset.r = ok ? 'ok' : 'falta'; b.disabled = true; box.dataset.resultado = ok ? 'ok' : 'falta'; fala.className = 'resultado ' + box.dataset.resultado; fala.textContent = ok ? L.done : L.wrong; };
+    const escolher = salva => { const ok = 'certa' in li.dataset; li.classList.add('aberta'); li.dataset.r = ok ? 'ok' : 'falta'; b.disabled = true; box.dataset.resultado = ok ? 'ok' : 'falta'; fala.className = 'resultado ' + box.dataset.resultado; fala.textContent = ok ? L.done : L.wrong; if (ok && !salva) registrar(box); };
+    b.onclick = () => escolher();
+    if ('certa' in li.dataset && feitos.has(box.id)) escolher(true);
   }
   box.append(fala);
 }
@@ -493,7 +578,7 @@ document.querySelector('.temas').setAttribute('aria-label', L.theme);
 const marcar = () => temas.forEach(b => b.setAttribute('aria-pressed', b.dataset.t === raiz.dataset.tema));
 for (const b of temas) {
   b.textContent = b.dataset.t === 'claro' ? L.light : L.dark;
-  b.onclick = () => { raiz.dataset.tema = b.dataset.t; try { localStorage.setItem('anatomia-tema', b.dataset.t); } catch {} marcar(); };
+  b.onclick = () => { raiz.dataset.tema = b.dataset.t; guardado.gravar('anatomia-tema', b.dataset.t); marcar(); };
 }
 marcar(); pdf.textContent = L.pdf;
 const barra = document.querySelector('.barra');
@@ -509,7 +594,7 @@ pdf.onclick = async () => {
   if (!local) { print(); return; }
   pdf.disabled = true; pdf.textContent = L.making;
   try {
-    const r = await fetch('/pdf?tema=' + raiz.dataset.tema);
+    const r = await fetch('/pdf?tema=' + raiz.dataset.tema + '&nivel=' + raiz.dataset.nivel);
     if (!r.ok) throw new Error(await r.text());
     const a = el('a'); a.href = URL.createObjectURL(await r.blob());
     a.download = /filename="([^"]+)"/.exec(r.headers.get('content-disposition'))?.[1] || 'anatomia.pdf';
@@ -526,7 +611,23 @@ fechar.onclick = () => explica.close();
 explica.addEventListener('click', e => { if (e.target === explica || e.target.closest('a')) explica.close(); });
 const cartao = nome => $('.comando').find(c => c.dataset.cmd === nome);
 for (const c of $('.comando')) if (c.dataset.jogo) { const a = el('a', 'atalho', L.inGame); a.href = '#' + c.dataset.jogo; c.append(a); }
-for (const g of $('.comandos')) g.before(el('h4', 'novos', L.news));
+for (const g of $('.comandos')) {
+  const titulo = el('h4', 'novos', L.news), todos = $('.comando', g), basicos = todos.filter(c => 'basico' in c.dataset); g.before(titulo);
+  for (const x of [titulo, g]) x.classList.toggle('basicos', basicos.length === todos.length);
+  // Quem já programa vê uma lista enxuta, com o exemplo a um clique; dos comandos básicos, só o nome
+  if (temNiveis && basicos.length < todos.length) {
+    const r = el('dl', 'resumo'); r.dataset.nivel = 'programo outra';
+    for (const c of todos.filter(c => !basicos.includes(c))) {
+      const d = el('div'), dt = el('dt'), b = el('button', '', c.dataset.cmd); b.dataset.abre = c.dataset.cmd; d.dataset.s = c.dataset.s; dt.append(b); d.append(dt, el('dd', '', c.querySelector('.serve').textContent)); r.append(d);
+    }
+    titulo.after(r);
+  }
+  if (!basicos.length) continue;
+  const l = el('p', 'entenda conhece', L.known); l.dataset.nivel = 'programo outra';
+  for (const c of basicos) { const b = el('button', '', c.dataset.cmd); b.dataset.abre = c.dataset.cmd; l.append(b); }
+  g.after(l);
+}
+for (const a of $('.alem')) a.prepend(el('p', 'rotulo', L.beyond));
 for (const d of $('.consulta')) for (const c of $('.comando')) {
   const r = el('div'); r.dataset.s = c.dataset.s; r.append(el('dt', '', c.dataset.cmd), el('dd', '', c.querySelector('.serve').textContent)); d.append(r);
 }
@@ -548,13 +649,68 @@ for (const s of $('section[id]')) { const a = el('a', '', s.querySelector('h2').
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach((a, s) => a.classList.toggle('ativo', s === e.target)); }), { rootMargin: '-20% 0px -70%' });
 links.forEach((_, s) => io.observe(s));
 
+if (cfg.rapida) { const p = el('p', 'rapida'); p.append(el('b', '', L.quick), ' ' + L.full + ' ', el('code', '', cfg.rapida)); document.querySelector('.apresenta .ideia')?.after(p); }
+
+// O que estudar depois: cada sugestão mostra o comando que a pessoa cola no Claude
+for (const li of $('.depois>li[data-comando]')) {
+  const c = el('code', '', li.dataset.comando), b = el('button', '', L.copy), caixa = el('div', 'pedir'); b.setAttribute('aria-label', L.copy + ' ' + li.dataset.comando);
+  const avisa = t => { b.textContent = t; b.setAttribute('aria-label', t); clearTimeout(b.relogio); b.relogio = setTimeout(() => { b.textContent = L.copy; b.setAttribute('aria-label', L.copy + ' ' + li.dataset.comando); }, 2500); };
+  b.onclick = async () => {
+    try { await navigator.clipboard.writeText(li.dataset.comando); avisa(L.copied); }
+    catch { getSelection().selectAllChildren(c); avisa(L.copyFail); }
+  };
+  caixa.append(c, b); li.append(caixa);
+}
+
+// Nível de leitura: muda o que aparece, sem trocar de arquivo. A escolha vale para todas as anatomias.
+const doNivel = e => !e.dataset.nivel || e.dataset.nivel.split(' ').includes(raiz.dataset.nivel);
+if (temNiveis) {
+  const compara = $('section[data-nivel=outra]')[0], niveis = [['iniciante', L.beginner, L.beginnerDoes], ['programo', L.coder, L.coderDoes], ...(compara ? [['outra', L.other, L.otherDoes]] : [])];
+  const caixa = el('div', 'nivel'), grupo = el('div'), efeito = el('p', 'efeito'), botoes = niveis.map(([n, t]) => { const b = el('button', '', t); b.dataset.n = n; return b; });
+  const nivelar = n => {
+    if (!niveis.some(x => x[0] === n)) n = 'programo';
+    raiz.dataset.nivel = n; botoes.forEach(b => b.setAttribute('aria-pressed', b.dataset.n === n));
+    efeito.textContent = niveis.find(x => x[0] === n)[2] + ' ';
+    if (n === 'outra') { const a = el('a', '', L.compare); a.href = '#' + compara.id; efeito.append(a); }
+  };
+  grupo.setAttribute('role', 'group'); grupo.setAttribute('aria-label', L.level); efeito.setAttribute('role', 'status'); grupo.append(...botoes);
+  caixa.append(el('p', '', L.level), grupo, efeito); document.querySelector('.apresenta>div')?.append(caixa);
+  for (const b of botoes) b.onclick = () => { nivelar(b.dataset.n); guardado.gravar('anatomia-nivel', b.dataset.n); mostrar(atual); };
+  const escolhido = new URLSearchParams(location.search).get('nivel') || guardado.ler('anatomia-nivel');
+  nivelar(escolhido || cfg.level || 'iniciante');
+} else raiz.dataset.nivel = 'iniciante';
+
+// Onde o progresso aparece: abertura, índice, seção das missões, título do bloco e da missão
+const placar = el('div', 'andamento'), frase = el('p'), medida = el('progress'), segue = el('a', 'atalho', L.resume), apaga = el('button', '', L.clear);
+placar.append(frase, medida, segue, apaga); document.querySelector('.apresenta>div')?.append(placar);
+apaga.onclick = () => { if (confirm(L.clearAsk)) { guardado.gravar(chave, ''); location.reload(); } };
+const contagens = $('section[id]').filter(s => s.querySelector('.missao[id]')).map(s => { const p = el('p', 'contagem'); s.querySelector('.missao').before(p); return p; });
+const selos = [...$('.bloco').filter(b => b.querySelector('.checa')), ...$('.missao[id]')];
+for (const b of selos) b.querySelector('h3').append(el('span', 'feito', '✓ ' + (b.matches('.bloco') ? L.studied : L.cleared)));
+const atualizar = () => {
+  const p = conta('.checa'), m = conta('.missao'), falta = itens.find(i => !feitos.has(i.id));
+  placar.hidden = !feitos.size;
+  frase.textContent = L.progress + ' ' + [p[1] && dizConta(p, L.questions), m[1] && dizConta(m, L.missions)].filter(Boolean).join(', ');
+  medida.max = itens.length || 1; medida.value = feitos.size; medida.setAttribute('aria-label', frase.textContent);
+  segue.hidden = !falta; if (falta) segue.href = '#' + (falta.closest('.bloco[id]') || falta).id;
+  contagens.forEach(c => { c.textContent = dizConta(m, L.missions); });
+  for (const b of selos) b.toggleAttribute('data-feito', (b.matches('.missao') ? [b] : $('.checa', b)).every(i => feitos.has(i.id)));
+  links.forEach((a, s) => {
+    const t = itens.filter(i => s.contains(i)), n = t.filter(i => feitos.has(i.id)).length; if (!t.length) return;
+    const c = a.querySelector('.conta') || a.appendChild(el('span', 'conta'));
+    c.textContent = n === t.length ? '✓' : n + '/' + t.length; c.classList.toggle('tudo', n === t.length);
+    c.setAttribute('aria-label', dizConta([n, t.length], ''));
+  });
+};
+atualizar();
+
 // Páginas: um arquivo só, com uma página visível por vez. O endereço (#...) decide qual.
 const paginas = $('.pagina'), menu = document.querySelector('.paginas'), altura = new Map(); let atual, clicou = false;
 const mostrar = p => {
   if (atual && atual !== p) altura.set(atual, scrollY);
   atual = p; paginas.forEach(x => x.classList.toggle('atual', x === p));
   $('a', menu).forEach(a => a.hash === '#' + p.id ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  links.forEach((a, s) => { a.hidden = !p.contains(s); });
+  links.forEach((a, s) => { a.hidden = !p.contains(s) || !doNivel(s); });
 };
 const ir = () => {
   const alvo = document.getElementById(decodeURIComponent(location.hash.slice(1))), p = alvo?.closest('.pagina') || paginas[0];

@@ -40,6 +40,7 @@ Use arte própria e simples (formas, pixels, barras). Não copie personagens, ma
 - O site roda isolado. `localStorage`, `alert`, `prompt` e cookies falham nele: guarde o estado em variáveis e mostre avisos na própria página. Se tiver `<form>`, use `sandbox="allow-scripts allow-forms"` e `event.preventDefault()`; sem isso, o envio nem chega ao seu código.
 - Use nomes, marcas, preços e pessoas inventados, e nunca peça dados reais. Um formulário de cadastro deixa claro que é demonstração e não envia nada.
 - Bons valores para "Mexa nos valores": desconto, frete grátis a partir de, produtos por linha, tamanho mínimo da senha.
+- No CSS, um script em Node monta uma página por cena a partir do próprio arquivo explicado, deixando regras de fora ou acrescentando outras. Assim a foto de "antes" e a de "depois" saem do mesmo código. O estado `:hover` não se fotografa: troque-o por uma classe só na cena. Em `conferir`, leia cores e medidas com `getComputedStyle`.
 - No PHP e no Ruby, o servidor grava um HTML por pedido, e as cenas fotografam esses arquivos.
 
 ## Organização

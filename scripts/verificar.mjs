@@ -94,6 +94,42 @@ for (const bloco of html.split('<div class="mexer" data-mexe="').slice(1)) {
   }
 }
 
+const rapida = (() => { try { return JSON.parse(html.match(/id="config">([\s\S]*?)<\/script>/)[1]).rapida; } catch { return null; } })();
+// Níveis de leitura: cada linha explicada em todos, perguntas e missões iguais para todos
+const NIVEIS = ['iniciante', 'programo', 'outra'], noNivel = (h, n) => h.replace(/<(\w+)\b[^>]* data-nivel="([^"]*)"[^>]*>[\s\S]*?<\/\1>/g, (t, _, ns) => ns.split(' ').includes(n) ? t : '');
+for (const m of html.matchAll(/ data-nivel="([^"]*)"/g)) if (!m[1].split(' ').every(n => NIVEIS.includes(n))) erro(`data-nivel="${m[1]}" não existe: use iniciante, programo ou outra`);
+if (/ data-nivel="| data-basico/.test(html.slice(html.indexOf('<div class="pagina"')))) {
+  for (const m of linhas) for (const n of NIVEIS) if (!texto(noNivel(m[4], n)).trim()) erro(`linhas ${m[1]} sem explicação no nível ${n}`);
+  if (/<(?:div class="checa"|article class="missao[^"]*")[^>]* data-nivel=/.test(html)) erro('perguntas e missões valem para todos os níveis: tire o data-nivel delas');
+  for (const m of html.matchAll(/<section id="([^"]+)" data-nivel="([^"]+)"/g)) if (noNivel(html, 'iniciante').includes(`href="#${m[1]}"`)) erro(`um atalho visível ao iniciante leva a #${m[1]}, que ele não vê`);
+  if (!/<section id="[^"]+" data-nivel="outra"/.test(html)) console.log('aviso sem a seção de comparação: o nível "Venho de outra linguagem" não aparece');
+} else if (!rapida) console.log('aviso a página não tem níveis de leitura');
+
+// Versão rápida: se crescer, deixa de ser rápida
+if (rapida) {
+  const n = linhas.reduce((s, m) => s + texto(m[3] || '').split('\n').filter(l => l.trim()).length, 0), cenas = new Set(imagens.map(m => m[1])).size, blocos = html.split('<article class="bloco"').length - 1;
+  if (n > 30) erro(`versão rápida com ${n} linhas explicadas: o limite é 30`);
+  if (cenas > 16) erro(`versão rápida com ${cenas} imagens diferentes: o limite é 16`);
+  if (blocos > 4) erro(`versão rápida com ${blocos} blocos: o limite é 4`);
+  if (/<section id="(?:ficha|pecas|traducao)"|<div class="mexer"| data-nivel="/.test(html)) erro('versão rápida com seção que só existe na completa (ficha, peças, comparação, controles ou níveis)');
+}
+
+// Perguntas dos blocos
+const checas = [...html.matchAll(/<div class="checa"([^>]*)>([\s\S]*?)<\/ul>/g)], posicoes = new Set();
+for (const [, attrs, corpo] of checas) {
+  const id = (attrs.match(/ id="([\w-]+)"/) || [])[1], op = [...corpo.matchAll(/<li( data-certa)?>([\s\S]*?)<\/li>/g)], nome = `pergunta ${id || texto(corpo).trim().slice(0, 40)}`;
+  if (!id) erro(`${nome} sem id: o progresso não seria guardado`);
+  if (!/<h4>[\s\S]+?<\/h4>/.test(corpo)) erro(`${nome} sem enunciado em h4`);
+  if (op.length < 2 || op.filter(o => o[1]).length !== 1) erro(`${nome}: precisa de duas opções ou mais, e só uma data-certa`);
+  for (const o of op) if (!/^\s*[^\s<]|^\s*<code>/.test(o[2]) || !o[2].includes('<p>')) erro(`${nome}: toda opção começa pelo texto e termina com um p que a explica`);
+  posicoes.add(op.findIndex(o => o[1]));
+}
+if (checas.length > 2 && posicoes.size === 1) erro('a resposta certa está sempre na mesma posição nas perguntas dos blocos');
+const semChecar = html.split('<article class="bloco" id="').slice(1).filter(b => !b.split('</section>')[0].includes('<div class="checa"')).map(b => b.slice(0, b.indexOf('"')));
+if (semChecar.length) console.log('aviso blocos sem pergunta no fim: ' + semChecar.join(' '));
+const usados = [...html.matchAll(/<(?:div class="checa"|article class="missao[^"]*") id="([^"]+)"/g)].map(m => m[1]);
+for (const id of new Set(usados)) if (usados.filter(x => x === id).length > 1) erro(`id ${id} repetido entre perguntas e missões`);
+
 // Missões
 const missoes = [...html.matchAll(/<article class="missao( escolha)?"([^>]*)>([\s\S]*?)<\/article>/g)];
 if (!missoes.length) console.log('aviso a página não tem missões');
@@ -110,6 +146,18 @@ for (const [, escolha, attrs, corpo] of missoes) {
   if (!corpo.includes('<details class="solucao">')) erro(`missão "${nome}" sem solução`);
 }
 if (missoes.some(m => !m[1])) console.log('aviso rode também missoes.mjs, que faz cada missão num navegador');
+
+// O que estudar depois: última seção, com comandos prontos
+const depois = html.match(/<section id="depois"[^>]*>([\s\S]*?)<\/section>([\s\S]*)/);
+if (!depois) console.log('aviso a página não diz o que estudar depois');
+else {
+  const itens = [...depois[1].matchAll(/<li data-comando="([^"]*)">([\s\S]*?)<\/li>/g)], pedidos = itens.map(i => texto(i[1]));
+  if (itens.length < 2 || itens.length > 4) erro('o que estudar depois: use de duas a quatro sugestões');
+  for (const [, c, corpo] of itens) { if (!/^\/anatomia \S/.test(c)) erro(`sugestão "${c}": o comando começa com /anatomia`); if (!/<h3>[\s\S]+<\/h3>\s*<p>/.test(corpo)) erro(`sugestão "${c}": falta o título ou o motivo`); }
+  if (new Set(pedidos).size < pedidos.length) erro('o que estudar depois: há comandos repetidos');
+  if (rapida && pedidos[0] !== rapida) erro(`versão rápida: a primeira sugestão é a completa, ${rapida}`);
+  if (depois[2].includes('<section ')) erro('o que estudar depois precisa ser a última seção');
+}
 
 const blocos = [...html.matchAll(/<pre data-run="(\w+)"(?: data-out="([\w-]+)")?><code>([\s\S]*?)<\/code><\/pre>/g)]
   .map(m => ({ lang: m[1], out: m[2], code: texto(m[3]), pos: m.index, nome: m[2] || 'passo a passo' }));

@@ -8,7 +8,7 @@ Alguém que programa há anos, sentado ao lado de quem está começando, com o c
 
 ## O que revisar
 
-Ideia central, ficha, introduções, explicação das linhas, comandos, notas do programa, caminho da execução, peças, campos `note` do passo a passo, armadilhas, tradução e respostas.
+Ideia central, ficha, introduções, explicação das linhas, comandos, perguntas dos blocos e suas opções, variações de nível e notas para quem programa, notas do programa, caminho da execução, peças, campos `note` do passo a passo, armadilhas, tradução e respostas.
 
 ## O que não tocar
 

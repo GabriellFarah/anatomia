@@ -36,8 +36,50 @@ Só em "Estrutura do Código". Informe os números das linhas do arquivo; `captu
 <li data-linhas="24-26"><p>Fecham os laços e a função.</p></li>
 </ol>
 <div class="comandos">...comandos que aparecem aqui pela primeira vez...</div>
+<div class="checa" id="c-nave">...pergunta do bloco...</div>
 </article>
 ```
+
+## Pergunta do bloco
+
+Uma por bloco, no fim dele. Ao acertar, o bloco fica marcado como estudado.
+
+```html
+<div class="checa" id="c-nave"><h4>A nave começa com <code>vidas: 3</code>. Se a linha 4 sumir, o que aparece no placar?</h4>
+<ul class="escolhas">
+<li>Três vidas<p>O 3 só existe nessa linha.</p></li>
+<li data-certa>A palavra undefined<p>O placar tenta mostrar algo que a nave não tem mais.</p></li>
+</ul></div>
+```
+
+- Pergunte o que aconteceria se algo mudasse, ou por que uma linha existe. Repetir uma frase do bloco só testa a memória.
+- A partir do segundo bloco, aproveite para cobrar também um comando de um bloco anterior. É a única revisão que a página faz deles.
+- De duas a quatro opções curtas, uma certa, em posições variadas. As erradas são enganos reais de quem está começando, e o `p` diz por que cada uma falha sem entregar a certa.
+- Execute o que for preciso para ter certeza da resposta. Se a opção for código, escreva-a em `<code>`.
+
+## Níveis de leitura
+
+O modelo põe a escolha na abertura quando a página usa as marcas abaixo. Escreva primeiro a versão do iniciante, completa, e depois as variações.
+
+```html
+<li data-linhas="17"><p data-nivel="iniciante">Explicação completa.</p><p data-nivel="programo outra">Versão direta.</p></li>
+<article class="comando" id="cmd-5" data-cmd=";" data-casa=";" data-s="fluxo" data-basico>...</article>
+<aside class="alem" data-nivel="programo outra"><p>O que só interessa a quem já programa.</p></aside>
+```
+
+- `data-nivel` vale para qualquer elemento e aceita `iniciante`, `programo` e `outra`. Sem ele, o trecho aparece para todos. Use-o só onde o texto do iniciante cansa quem programa; a maior parte da página é igual.
+- `data-basico` marca o comando que quase toda linguagem tem (comentário, comparação, número e texto). Quem programa vê só o nome dele, clicável; os outros comandos viram uma lista enxuta, com o exemplo a um clique. Não marque o que parece comum, mas se comporta de outro jeito aqui.
+- `aside.alem`: um por bloco, no máximo, antes da pergunta. Desempenho, segurança, diferença entre versões ou a forma que os profissionais usam. Se couber um exemplo, execute-o. O nível avançado precisa ganhar algo, e não só perder texto.
+- Perguntas e missões são as mesmas em todos os níveis, para o progresso continuar valendo. Nada que elas cobram pode estar só numa nota ou num nível.
+- `"level":"programo"` no `config` muda o nível inicial de quem ainda não escolheu.
+
+## Versão rápida
+
+`"rapida":"/anatomia Go"` no `config` põe o selo na abertura, com o comando da versão completa. O que entra e o que sai está em `SKILL.md`.
+
+## Progresso
+
+O modelo guarda no navegador quais perguntas e missões a pessoa acertou e mostra isso na abertura, no índice, nos títulos e na seção das missões, sem marcação extra. Cada `checa` e cada `missao` precisa de um `id` único. Ao corrigir uma anatomia já guardada, mantenha os `id`; troque o de uma pergunta só se ela passou a perguntar outra coisa. O PDF sai sem o progresso e com as respostas certas marcadas.
 
 ## Comando
 
@@ -244,11 +286,16 @@ Cada passo é uma fotografia completa, não uma diferença. De 5 a 10 passos bas
 </article>
 ```
 
-## Tradução
+## Comparação com outra linguagem
 
 ```html
-<div class="rolagem"><table><thead><tr><th>Conceito</th><th>Java</th><th>Kotlin</th></tr></thead><tbody>...</tbody></table></div>
+<section id="traducao" data-nivel="outra"><h2>Se você vem do JavaScript</h2><p>...</p>
+<pre data-run="js" data-out="t1"><code>...</code></pre><pre class="saida" id="t1">...</pre>
+<div class="rolagem"><table><thead><tr><th>Para</th><th>Java</th><th>Kotlin</th></tr></thead><tbody>...</tbody></table></div>
+</section>
 ```
+
+Sem esta seção, o nível "Venho de outra linguagem" não aparece. Execute também os trechos da tabela antes de escrever.
 
 ## Pergunta
 
@@ -258,3 +305,16 @@ Para o verificador conferir a resposta, ponha a saída real dentro dela.
 <details class="pergunta"><summary>O que isto imprime? <pre data-run="js" data-out="q1"><code>...</code></pre></summary>
 <pre class="saida" id="q1">...</pre><p>Motivo.</p></details>
 ```
+
+## O que estudar depois
+
+Última seção de "Na Prática". O modelo mostra o comando com um botão de copiar.
+
+```html
+<section id="depois"><h2>O que estudar depois</h2><p>Copie o comando e cole no Claude.</p>
+<ol class="depois">
+<li data-comando="/anatomia índices do SQL"><h3>Índices</h3><p>O que ficou em aberto nesta página e o que a próxima responde.</p></li>
+</ol></section>
+```
+
+O comando precisa funcionar como pedido sozinho, sem depender desta conversa. O `p` cita algo concreto que a pessoa viu ("o `UPDATE` sem `WHERE` estragou todos os preços"), em vez de só elogiar o assunto.

@@ -12,9 +12,21 @@ Copie o conteúdo deste repositório para a pasta `.claude/skills/anatomia` dent
 /anatomia JavaScript
 /anatomia async do Python
 /anatomia Python com um jogo
+/anatomia rápida Go
 ```
 
+A versão rápida é uma página curta, com um exemplo pequeno.
+
 As páginas prontas ficam na pasta `Anatomias` do usuário.
+
+## O que a página tem
+
+- O código do projeto explicado linha por linha, com uma pergunta no fim de cada bloco
+- O projeto funcionando, com valores para mudar e missões para cumprir
+- Níveis de leitura: para quem nunca programou, para quem já programa e, quando há comparação, para quem vem de outra linguagem
+- Progresso salvo no próprio navegador
+- Tema claro ou escuro, e PDF no tema escolhido
+- Sugestões do que estudar depois
 
 ## Requisitos
 
